@@ -1,0 +1,267 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Orçamento</title>
+
+<style>
+body{
+    margin:0;
+    padding:20px;
+    background:#f4f4f4;
+    font-family:Arial,sans-serif;
+}
+
+.container{
+    max-width:720px;
+    margin:auto;
+    background:white;
+    padding:24px;
+    border-radius:16px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.08);
+}
+
+h1{
+    margin-top:0;
+}
+
+label{
+    display:block;
+    margin-top:16px;
+    font-weight:bold;
+}
+
+input, select{
+    width:100%;
+    padding:12px;
+    margin-top:6px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    box-sizing:border-box;
+    font-size:16px;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:10px;
+    margin-top:18px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.calcular{
+    background:#111;
+    color:white;
+}
+
+.copiar{
+    background:#ddd;
+}
+
+.resultado{
+    margin-top:24px;
+    background:#fafafa;
+    border:1px solid #ddd;
+    border-radius:12px;
+    padding:20px;
+    white-space:pre-line;
+    line-height:1.7;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Calculadora de Orçamento</h1>
+
+<label>Peso do par (g)</label>
+<input type="number" id="peso" step="0.01" value="10">
+
+<label>Qtd. diamantes naturais</label>
+<input type="number" id="naturais" value="0">
+
+<label>Qtd. diamantes lab-grown</label>
+<input type="number" id="lab" value="0">
+
+<label>Qtd. moissanitas</label>
+<input type="number" id="moissanita" value="0">
+
+<label>Falha do ouro</label>
+<select id="falha">
+    <option value="0.95">5%</option>
+    <option value="0.90">10%</option>
+</select>
+
+<button class="calcular" onclick="calcular()">
+Calcular orçamento
+</button>
+
+<button class="copiar" onclick="copiarTexto()">
+Copiar texto
+</button>
+
+<div class="resultado" id="resultado">
+Preencha os dados e clique em calcular.
+</div>
+
+</div>
+
+<script>
+
+function moeda(valor){
+    return valor.toLocaleString(
+        'pt-BR',
+        {
+            style:'currency',
+            currency:'BRL'
+        }
+    );
+}
+
+function valor(id){
+    return Number(document.getElementById(id).value || 0);
+}
+
+function custoPedra(qtd, valorUnitario){
+
+    if(qtd <= 0){
+        return 0;
+    }
+
+    return (qtd + 1) * valorUnitario;
+}
+
+function calcular(){
+
+    let peso = valor("peso");
+    let naturais = valor("naturais");
+    let lab = valor("lab");
+    let moissanita = valor("moissanita");
+
+    let falha = Number(
+        document.getElementById("falha").value
+    );
+
+    // VENDA
+
+    let ouroVenda = peso * 870;
+
+    let naturaisVenda = naturais * 75;
+    let labVenda = lab * 50;
+    let moissanitaVenda = moissanita * 35;
+
+    let parcelado =
+        ouroVenda +
+        naturaisVenda +
+        labVenda +
+        moissanitaVenda;
+
+    let pix = parcelado * 0.90;
+
+    let especie = parcelado * 0.85;
+
+    // CUSTOS
+
+    let custoOuro =
+        (peso / falha) * 400;
+
+    let custoNaturais =
+        custoPedra(naturais, 32);
+
+    let custoLab =
+        custoPedra(lab, 11);
+
+    let custoMoissanita =
+        custoPedra(moissanita, 2);
+
+    let custoBruto =
+        custoOuro +
+        custoNaturais +
+        custoLab +
+        custoMoissanita +
+        30 +
+        100;
+
+    // LUCROS
+
+    let lucroParcelado =
+        (parcelado * 0.891) -
+        custoBruto;
+
+    let lucroPix =
+        (pix * 0.94) -
+        custoBruto;
+
+    let lucroEspecie =
+        especie -
+        custoBruto;
+
+    let texto =
+`Este par vai pesar em torno de ${peso.toFixed(2)}g:
+
+💳 Parcelado em até 10x:
+${moeda(parcelado)}
+
+💰 À vista via PIX:
+${moeda(pix)}
+(10% de desconto)
+
+💵 À vista em espécie:
+${moeda(especie)}
+(15% de desconto)
+
+--------------------------------
+
+Custo bruto total:
+${moeda(custoBruto)}
+
+--------------------------------
+
+Lucro bruto parcelado:
+${moeda(lucroParcelado)}
+
+Lucro bruto PIX:
+${moeda(lucroPix)}
+
+Lucro bruto em espécie:
+${moeda(lucroEspecie)}`;
+
+    document.getElementById(
+        "resultado"
+    ).innerText = texto;
+}
+
+function copiarTexto(){
+
+    let texto =
+        document.getElementById(
+            "resultado"
+        ).innerText;
+
+    navigator.clipboard
+    .writeText(texto)
+    .then(function(){
+        alert("Texto copiado!");
+    })
+    .catch(function(){
+        alert("Não foi possível copiar automaticamente.");
+    });
+}
+
+</script>
+
+</body>
+</html>
+'''
+
+path = Path("/mnt/data/calculadora_orcamentos_v3.html")
+path.write_text(html, encoding="utf-8")
+
+print(f"Arquivo salvo em: {path}")
